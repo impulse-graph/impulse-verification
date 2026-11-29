@@ -1610,7 +1610,7 @@ def main() -> int:
 
     spec_dir = resolve_decimal_spec_dir(args.spec_dir)
     _, impas_mod = _import_spec_modules(spec_dir)
-    asm = impas_mod.ImpAsmV11(spec_dir / "v0.11-refactor" / "isa_v0_11.yaml")
+    asm = impas_mod.ImpAsm(spec_dir / "v0.11-refactor" / "isa_v0_11.yaml")
 
     profiles = [p.strip() for p in args.profiles.split(",") if p.strip()]
     engine_names = [e.strip().lower() for e in args.engines.split(",") if e.strip()]
