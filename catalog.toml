@@ -82,6 +82,7 @@ suites = [
   "contracts.topology_failfast",
   "contracts.zero_alloc_determinism",
   "contracts.memory_ceiling",
+  "contracts.e2e_index_stats_compiler",
   "metamorphic.vm_laws",
   "metamorphic.graph_algebra",
   "fuzz.vm_contracts",
@@ -504,6 +505,16 @@ cost = "fast"
 requires = ["build_on", "java25"]
 cwd = "{verification}"
 cmd = ["{python}", "-u", "tools/test_memory_ceiling.py", "--spec-dir", "{spec}", "{core}/../datasets/storage_coverage_small.imps"]
+
+[suites."contracts.e2e_index_stats_compiler"]
+title = "E2E Index, Statistics, Transmute & Compiler Optimization Suite"
+pillar = "contracts"
+repo = "verification"
+determinism = "deterministic"
+cost = "fast"
+requires = ["build_on"]
+cwd = "{verification}"
+cmd = ["{python}", "-u", "tools/test_e2e_index_stats_compiler.py"]
 
 # ---------------------------------------------------------------------------
 # Cataloged Suites — Metamorphic & Algebraic Laws
