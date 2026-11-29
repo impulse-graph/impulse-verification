@@ -76,6 +76,7 @@ suites = [
   "unit.rust.cli",
   "unit.java.all",
   "parity.cross_compiler",
+  "parity.compiler_opt_wave",
   "parity.simd_equivalence",
   "parity.storage_coverage",
   "parity.seeded_roundtrip_50",
@@ -430,6 +431,16 @@ cost = "medium"
 requires = ["build_on", "java25"]
 cwd = "{verification}"
 cmd = ["{python}", "-u", "tools/cross_compiler_parity.py", "--isa", "v11"]
+
+[suites."parity.compiler_opt_wave"]
+title = "Compiler Optimization Wave Parity (Items 1-4: Reg Reuse, CSE, Conjunctive Filter, Morsel DCE)"
+pillar = "parity"
+repo = "verification"
+determinism = "deterministic"
+cost = "fast"
+requires = ["build_on", "java25", "impulse_cli"]
+cwd = "{verification}"
+cmd = ["{python}", "-u", "tools/test_compiler_opt_wave.py"]
 
 [suites."parity.simd_equivalence"]
 title = "Suite #12: Differential SIMD / Architecture Equivalence"
