@@ -50,7 +50,7 @@ def _find_cpp_lib(build_name: str) -> Path:
     raise FileNotFoundError(f"Could not locate {_lib_filename()} in {build_name}")
 
 
-class ParamBindingV11(ctypes.Structure):
+class ParamBinding(ctypes.Structure):
     _fields_ = [
         ("param_id", ctypes.c_uint32),
         ("kind", ctypes.c_uint32),
@@ -63,16 +63,16 @@ class ParamBindingV11(ctypes.Structure):
     ]
 
 
-class ParamsV11(ctypes.Structure):
+class Params(ctypes.Structure):
     _fields_ = [
         ("gas_limit", ctypes.c_uint64),
         ("geometry_override", ctypes.c_void_p),
-        ("bindings", ctypes.POINTER(ParamBindingV11)),
+        ("bindings", ctypes.POINTER(ParamBinding)),
         ("binding_count", ctypes.c_uint32),
     ]
 
 
-class OutputViewV11(ctypes.Structure):
+class OutputView(ctypes.Structure):
     _fields_ = [
         ("slot", ctypes.c_uint16),
         ("elem_tag", ctypes.c_uint8),
@@ -158,13 +158,13 @@ def run_cpp_v11(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind: s
     lib.impulse_workspace_init.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p)]
     lib.impulse_workspace_init.restype = ctypes.c_uint32
     lib.impulse_vm_execute.argtypes = [
-        ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.POINTER(ParamsV11),
+        ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.POINTER(Params),
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t),
     ]
     lib.impulse_vm_execute.restype = ctypes.c_uint32
     lib.impulse_vm_get_output_count.argtypes = [ctypes.c_void_p]
     lib.impulse_vm_get_output_count.restype = ctypes.c_uint32
-    lib.impulse_vm_get_output.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(OutputViewV11)]
+    lib.impulse_vm_get_output.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(OutputView)]
     lib.impulse_vm_get_output.restype = ctypes.c_int
     lib.impulse_snapshot_close.argtypes = [ctypes.c_void_p]
 
@@ -187,19 +187,19 @@ def run_cpp_v11(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind: s
     ws = ctypes.c_void_p()
     assert lib.impulse_workspace_init(ctypes.c_void_p(aligned_addr), 1024 * 1024, ctypes.byref(ws)) == 0
 
-    bindings = (ParamBindingV11 * max(1, len(param_vals)))()
+    bindings = (ParamBinding * max(1, len(param_vals)))()
     for i, val in enumerate(param_vals):
         bindings[i].param_id = i
         bindings[i].kind = 2  # IMPULSE_VM_PARAM_SCALAR_U64
         bindings[i].scalar_bits = val
-    params = ParamsV11(gas_limit=100000, geometry_override=None,
+    params = Params(gas_limit=100000, geometry_override=None,
                        bindings=bindings if param_vals else None, binding_count=len(param_vals))
 
     vm_st = lib.impulse_vm_execute(impb_bytes, len(impb_bytes), snap, ctypes.byref(params), ws, None, 0, None)
     n_out = lib.impulse_vm_get_output_count(ws)
     outputs = []
     for i in range(n_out):
-        ov = OutputViewV11()
+        ov = OutputView()
         assert lib.impulse_vm_get_output(ws, i, ctypes.byref(ov)) == 1
         outputs.append([int(ov.i64_data[k]) for k in range(ov.length)])
 

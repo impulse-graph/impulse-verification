@@ -43,7 +43,7 @@ IMPULSE_VM_ERR_DIV_BY_ZERO = 17
 # ---------------------------------------------------------------------------
 # C-ABI Structs (matching impulse_vm.h)
 # ---------------------------------------------------------------------------
-class ParamBindingV11(ctypes.Structure):
+class ParamBinding(ctypes.Structure):
     _fields_ = [
         ("param_id", ctypes.c_uint32),
         ("kind", ctypes.c_uint32),
@@ -56,16 +56,16 @@ class ParamBindingV11(ctypes.Structure):
     ]
 
 
-class ParamsV11(ctypes.Structure):
+class Params(ctypes.Structure):
     _fields_ = [
         ("gas_limit", ctypes.c_uint64),
         ("geometry_override", ctypes.c_void_p),
-        ("bindings", ctypes.POINTER(ParamBindingV11)),
+        ("bindings", ctypes.POINTER(ParamBinding)),
         ("binding_count", ctypes.c_uint32),
     ]
 
 
-class OutputViewV11(ctypes.Structure):
+class OutputView(ctypes.Structure):
     _fields_ = [
         ("slot", ctypes.c_uint16),
         ("elem_tag", ctypes.c_uint8),
@@ -78,7 +78,7 @@ class OutputViewV11(ctypes.Structure):
     ]
 
 
-class ValidationResultV11(ctypes.Structure):
+class ValidationResult(ctypes.Structure):
     _fields_ = [
         ("status", ctypes.c_uint32),
         ("bad_pc", ctypes.c_uint32),
@@ -159,7 +159,7 @@ class ImpulseEngine:
         lib.impulse_vm_free_bytes.restype = None
 
         lib.impulse_vm_validate.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-        lib.impulse_vm_validate.restype = ValidationResultV11
+        lib.impulse_vm_validate.restype = ValidationResult
 
         lib.impulse_workspace_init.argtypes = [
             ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p)
@@ -168,7 +168,7 @@ class ImpulseEngine:
 
         lib.impulse_vm_execute.argtypes = [
             ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p,
-            ctypes.POINTER(ParamsV11), ctypes.c_void_p,
+            ctypes.POINTER(Params), ctypes.c_void_p,
             ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t),
         ]
         lib.impulse_vm_execute.restype = ctypes.c_uint32
@@ -176,7 +176,7 @@ class ImpulseEngine:
         lib.impulse_vm_get_output_count.argtypes = [ctypes.c_void_p]
         lib.impulse_vm_get_output_count.restype = ctypes.c_uint32
         lib.impulse_vm_get_output.argtypes = [
-            ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(OutputViewV11)
+            ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(OutputView)
         ]
         lib.impulse_vm_get_output.restype = ctypes.c_int
 
@@ -237,7 +237,7 @@ class ImpulseEngine:
         return impb, ""
 
     def execute(self, impb: bytes, snap: ctypes.c_void_p | None) -> tuple[int, list[dict]]:
-        params = ParamsV11(gas_limit=1_000_000, geometry_override=None, bindings=None, binding_count=0)
+        params = Params(gas_limit=1_000_000, geometry_override=None, bindings=None, binding_count=0)
         vm_st = int(
             self.lib.impulse_vm_execute(
                 impb, len(impb), snap, ctypes.byref(params), self._ws, None, 0, None
@@ -249,7 +249,7 @@ class ImpulseEngine:
         n_out = int(self.lib.impulse_vm_get_output_count(self._ws))
         outputs = []
         for idx in range(n_out):
-            ov = OutputViewV11()
+            ov = OutputView()
             ok = self.lib.impulse_vm_get_output(self._ws, idx, ctypes.byref(ov))
             assert ok != 0, f"impulse_vm_get_output({idx}) failed"
             length = int(ov.length)

@@ -3,13 +3,13 @@
 Cross-compiler & cross-architecture SIMD codegen audit gate for ImpulseVM v0.11.
 
 Verifies that compiled object files contain actual hardware SIMD vector instructions
-for the `impulse::vm::v11::simd::*` kernels across:
+for the `impulse::vm::simd::*` kernels across:
   - ARM64 (Apple Clang, Linux GCC/Clang, Windows MSVC): NEON `.2d` / `.4s` / `fadd.2d`, `fmul.2d`, `fdiv.2d`, `fsqrt.2d`, `fcmeq.2d`
   - x86_64 (Linux GCC/Clang, macOS cross-clang, Windows MSVC): AVX2/FMA `vaddpd`, `vsubpd`, `vmulpd`, `vdivpd`, `vsqrtpd`, `vcmppd`, `vmovmskpd`
 
 Usage:
   python3 check_simd_codegen.py --obj <path/to/vm_dispatch.cpp.o> [--arch arm64|x86_64]
-  python3 check_simd_codegen.py --cross-x64-compile <path/to/v11_simd_kernels.hpp>
+  python3 check_simd_codegen.py --cross-x64-compile <path/to/vm_simd_kernels.hpp>
 """
 
 import argparse
@@ -71,20 +71,20 @@ def cross_x64_check(header_path: str) -> int:
 #include "{header_path}"
 extern "C" {{
 void test_simd_arith_vec(uint8_t op, const double* a, const double* b, double* o, uint32_t n) {{
-    impulse::vm::v11::simd::f64_arith_vec(op, a, b, o, n);
+    impulse::vm::simd::f64_arith_vec(op, a, b, o, n);
 }}
 void test_simd_arith_scalar(uint8_t op, const double* a, double b, double* o, uint32_t n) {{
-    impulse::vm::v11::simd::f64_arith_scalar(op, a, b, o, n);
+    impulse::vm::simd::f64_arith_scalar(op, a, b, o, n);
 }}
 void test_simd_arith_unary(uint8_t op, const double* a, double* o, uint32_t n) {{
-    impulse::vm::v11::simd::f64_arith_unary(op, a, o, n);
+    impulse::vm::simd::f64_arith_unary(op, a, o, n);
 }}
 void test_simd_cmp(uint8_t op, const double* a, const double* b, bool sc, double bsc,
                    const uint64_t* av, const uint64_t* bv, uint64_t* ov, uint64_t* od, uint32_t n) {{
-    impulse::vm::v11::simd::f64_cmp_words(op, a, b, sc, bsc, true, av, bv, ov, od, n);
+    impulse::vm::simd::f64_cmp_words(op, a, b, sc, bsc, true, av, bv, ov, od, n);
 }}
 void test_simd_pack_valid(const double* o, const uint64_t* av, const uint64_t* bv, uint64_t* ov, uint32_t n) {{
-    impulse::vm::v11::simd::f64_pack_valid_words(o, av, bv, true, true, ov, n);
+    impulse::vm::simd::f64_pack_valid_words(o, av, bv, true, true, ov, n);
 }}
 }}
 """
@@ -104,7 +104,7 @@ def main() -> int:
     ap.add_argument("--obj", help="Compiled object file to disassemble and audit")
     ap.add_argument("--arch", choices=["arm64", "x86_64"], default="arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64")
     ap.add_argument("--min-vec-fp", type=int, default=80)
-    ap.add_argument("--cross-x64-compile", help="Cross-compile v11_simd_kernels.hpp to x86_64 AVX2+FMA and audit")
+    ap.add_argument("--cross-x64-compile", help="Cross-compile vm_simd_kernels.hpp to x86_64 AVX2+FMA and audit")
     args = ap.parse_args()
     if args.cross_x64_compile:
         return cross_x64_check(args.cross_x64_compile)
