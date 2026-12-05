@@ -141,7 +141,6 @@ def discover_cpp_runner(mode: str, override: Path | None) -> Path:
         return override.resolve()
     candidates = [
         ROOT_DIR / "impulse-graph-core" / "impulse-cpp" / f"build_{mode}" / "vm_fixture_batch_runner",
-        ROOT_DIR / ".worktrees" / "v11-m3" / "impulse-graph-core" / "impulse-cpp" / f"build_{mode}" / "vm_fixture_batch_runner",
     ]
     for c in candidates:
         if c.exists():
