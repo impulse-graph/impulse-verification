@@ -235,7 +235,7 @@ class FixtureEnv:
 
 
 @dataclass
-class V11RegTracker:
+class RegTracker:
     r: dict[int, RState] = field(default_factory=lambda: {i: RState() for i in range(16)})
     f: dict[int, FState | None] = field(default_factory=lambda: {i: None for i in range(16)})
     v: dict[int, VState | None] = field(default_factory=lambda: {i: None for i in range(16)})
@@ -406,7 +406,7 @@ def _build_csc_from_csr(n_src: int, n_tgt: int, offsets: list[int], targets: lis
 # Contract-Guided Program Generator (All 5 Pillars)
 # ---------------------------------------------------------------------------
 
-class V11ContractFuzzer:
+class ContractFuzzer:
     def __init__(self, isa: dict[str, Any], asm: Any, allowed_pillars: set[int]):
         self.isa = isa
         self.asm = asm
@@ -593,7 +593,7 @@ class V11ContractFuzzer:
     # ---- Preamble Builder ----
 
     def _emit_preamble(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker
     ) -> list[str]:
         lines: list[str] = []
         is_b = profile == "boundary"
@@ -703,7 +703,7 @@ class V11ContractFuzzer:
     # ---- Pillar 1 Instruction Emitter ----
 
     def _emit_pillar1_op(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker
     ) -> list[str]:
         candidates = [0x01, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x14]
         if profile == "precision_3vl":
@@ -1057,7 +1057,7 @@ class V11ContractFuzzer:
     # ---- Pillar 2 Instruction Emitter ----
 
     def _emit_pillar2_op(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker
     ) -> list[str]:
         code = rng.choice([0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27])
         dom = rng.choice([0, 1])
@@ -1238,7 +1238,7 @@ class V11ContractFuzzer:
     # ---- Pillar 3 Instruction Emitter ----
 
     def _emit_morsel_block(
-        self, rng: random.Random, env: FixtureEnv, st: V11RegTracker, label_id: int
+        self, rng: random.Random, env: FixtureEnv, st: RegTracker, label_id: int
     ) -> list[str]:
         """Emit a valid lexical WALK_MORSEL or FILTER_MORSEL block."""
         lines: list[str] = []
@@ -1339,7 +1339,7 @@ class V11ContractFuzzer:
         return lines
 
     def _emit_pillar3_op(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker, label_id: int
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker, label_id: int
     ) -> list[str]:
         if profile == "morsel" and rng.random() < 0.55:
             return self._emit_morsel_block(rng, env, st, label_id)
@@ -1494,7 +1494,7 @@ class V11ContractFuzzer:
     # ---- Pillar 4 Instruction Emitter ----
 
     def _emit_pillar4_op(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker
     ) -> list[str]:
         if profile == "precision_3vl":
             code = rng.choice([0x45, 0x46, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x52])
@@ -1963,7 +1963,7 @@ class V11ContractFuzzer:
     # ---- Pillar 5 Instruction Emitter ----
 
     def _emit_pillar5_op(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker
     ) -> list[str]:
         code = rng.choice([0x60, 0x61, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F])
         n0 = env.dom_cards[0]
@@ -2210,7 +2210,7 @@ class V11ContractFuzzer:
     # ---- Control-Flow Block Emitter (Pillar 1) ----
 
     def _emit_controlflow_block(
-        self, rng: random.Random, profile: str, env: FixtureEnv, st: V11RegTracker, blk_id: int
+        self, rng: random.Random, profile: str, env: FixtureEnv, st: RegTracker, blk_id: int
     ) -> tuple[list[str], list[str]]:
         """Emit bounded control-flow constructs (JMP, JCC all 10 subops, LOOP_DECR, CALL/RET)."""
         kind = rng.choice(["jcc", "loop", "call", "jmp"])
@@ -2273,7 +2273,7 @@ class V11ContractFuzzer:
 
     # ---- Negative (Intentional Runtime Error) Emitter ----
 
-    def _emit_negative_op(self, rng: random.Random, env: FixtureEnv, st: V11RegTracker) -> list[str]:
+    def _emit_negative_op(self, rng: random.Random, env: FixtureEnv, st: RegTracker) -> list[str]:
         scenarios: list[list[str]] = [
             ["  TRAP 42"],
             ["  THROW.imm 1234"],
@@ -2435,7 +2435,7 @@ class V11ContractFuzzer:
     def generate_program(self, seed: int, profile: str, max_instrs: int) -> dict[str, Any]:
         rng = random.Random(seed)
         env = self._build_fixture_env(rng, profile)
-        st = V11RegTracker()
+        st = RegTracker()
 
         code_lines = self._emit_preamble(rng, profile, env, st)
         subroutines: list[str] = []
@@ -2530,7 +2530,7 @@ class V11ContractFuzzer:
 # Corpus-Based Mutational & Feedback-Guided Fuzzer
 # ---------------------------------------------------------------------------
 
-class V11CorpusMutator:
+class CorpusMutator:
     """Loads a seed corpus of .impas programs and evolves them via structured
     instruction/operand/data mutations + splicing with behavioral-signature feedback."""
 
@@ -3004,8 +3004,8 @@ def dump_finding(
 # Multiprocessing Worker
 # ---------------------------------------------------------------------------
 
-_W_FUZZER: V11ContractFuzzer | None = None
-_W_CORPUS: V11CorpusMutator | None = None
+_W_FUZZER: ContractFuzzer | None = None
+_W_CORPUS: CorpusMutator | None = None
 _W_CLIENTS: dict[str, BatchEngineClient] = {}
 _W_PROFILES: list[str] = []
 _W_ASM: Any = None
@@ -3021,11 +3021,11 @@ def _worker_init(cfg: dict[str, Any]) -> None:
     _W_MODS = (v11_isa_loader, impas_v11_assembler)
     isa = v11_isa_loader.load_isa(spec_dir / "v0.11-refactor" / "isa_v0_11.yaml")
     _W_ASM = impas_v11_assembler.ImpAsm(spec_dir / "v0.11-refactor" / "isa_v0_11.yaml")
-    _W_FUZZER = V11ContractFuzzer(isa, _W_ASM, set(cfg["pillars"]))
+    _W_FUZZER = ContractFuzzer(isa, _W_ASM, set(cfg["pillars"]))
     corpus_dirs = [Path(d) for d in cfg.get("corpus_dirs", [])]
     if corpus_dirs:
         save_dir = Path(cfg["corpus_save_dir"]) if cfg.get("corpus_save_dir") else None
-        _W_CORPUS = V11CorpusMutator(
+        _W_CORPUS = CorpusMutator(
             isa,
             _W_ASM,
             set(cfg["pillars"]),
