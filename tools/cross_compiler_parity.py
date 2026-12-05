@@ -144,7 +144,7 @@ def _build_cpp_snapshot(lib, snap_kind: str, tmp_dir: Path):
     return snap
 
 
-def run_cpp_v11(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind: str, param_vals: list[int], tmp_dir: Path):
+def run_cpp_impscm(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind: str, param_vals: list[int], tmp_dir: Path):
     lib = ctypes.CDLL(str(lib_path))
     snap = _build_cpp_snapshot(lib, snap_kind, tmp_dir)
 
@@ -207,7 +207,7 @@ def run_cpp_v11(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind: s
     return {"status": "ok", "vm_status": int(vm_st), "impb_hex": impb_bytes.hex(), "outputs": outputs}
 
 
-def run_java_v11(fixture_path: Path, opt_level: int, snap_kind: str, param_vals: list[int]):
+def run_java_impscm(fixture_path: Path, opt_level: int, snap_kind: str, param_vals: list[int]):
     _r = Path(__file__).resolve().parent.parent.parent
     java_dir = (_r.parent.parent if _r.parent.name == ".worktrees" else _r) / "impulse-graph-java"
     cp = (
@@ -231,7 +231,7 @@ def run_java_v11(fixture_path: Path, opt_level: int, snap_kind: str, param_vals:
     raise RuntimeError(f"No JSON found in Java output: {res.stdout}")
 
 
-def run_v11_suite() -> int:
+def run_impscm_suite() -> int:
     root = Path(__file__).resolve().parent.parent.parent
     if root.parent.name == ".worktrees":
         root = root.parent.parent
@@ -256,10 +256,10 @@ def run_v11_suite() -> int:
         tmp_dir = Path(td)
         for fname, snap_kind, pvals, exp_outputs, exp_err in cases:
             fpath = spec_dir / fname
-            c_on = run_cpp_v11(cpp_on_lib, fpath, 1, snap_kind, pvals, tmp_dir)
-            c_off = run_cpp_v11(cpp_off_lib, fpath, 0, snap_kind, pvals, tmp_dir)
-            j_on = run_java_v11(fpath, 1, snap_kind, pvals)
-            j_off = run_java_v11(fpath, 0, snap_kind, pvals)
+            c_on = run_cpp_impscm(cpp_on_lib, fpath, 1, snap_kind, pvals, tmp_dir)
+            c_off = run_cpp_impscm(cpp_off_lib, fpath, 0, snap_kind, pvals, tmp_dir)
+            j_on = run_java_impscm(fpath, 1, snap_kind, pvals)
+            j_off = run_java_impscm(fpath, 0, snap_kind, pvals)
 
             if exp_err is not None:
                 ok = all(r["status"] == "compile_error" and exp_err in r["error"] for r in (c_on, c_off, j_on, j_off))
@@ -298,7 +298,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--isa", choices=["v11"], default="v11")
     parser.parse_args()
-    sys.exit(run_v11_suite())
+    sys.exit(run_impscm_suite())
 
 
 if __name__ == "__main__":
