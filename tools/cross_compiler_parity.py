@@ -211,10 +211,12 @@ def run_java_impscm(fixture_path: Path, opt_level: int, snap_kind: str, param_va
     _r = Path(__file__).resolve().parent.parent.parent
     java_dir = (_r.parent.parent if _r.parent.name == ".worktrees" else _r) / "impulse-graph-java"
     cp = (
+        "impulse-compiler/target/test-classes:"
         "impulse-compiler/target/classes:"
         "impulse-vm/target/classes:"
         "impulse-api/target/classes:"
-        "impulse-storage/target/classes"
+        "impulse-storage/target/classes:"
+        "impulse-spec/target/classes"
     )
     cmd = [
         "java", "--add-modules", "jdk.incubator.vector", "-cp", cp,
