@@ -487,6 +487,7 @@ class CppEngine:
 # Batched Java Runner (Single JVM Invocation)
 # ---------------------------------------------------------------------------
 JAVA_BATCH_RUNNER_SRC = r"""
+import org.impulsegraph.api.memory.OffHeapArena;
 import org.impulsegraph.compiler.impscm.ImpScmCompiler;
 import org.impulsegraph.storage.csr.BinarySnapshotLoader;
 import org.impulsegraph.storage.csr.GraphSnapshot;
@@ -498,7 +499,6 @@ import org.impulsegraph.vm.ImpulseValidator;
 import org.impulsegraph.vm.ImpulseVector;
 import org.impulsegraph.vm.ImpulseWorkspace;
 
-import java.lang.foreign.Arena;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -520,7 +520,7 @@ public class OptWaveBatchRunner {
         Map<String, String> srcCache = new HashMap<>();
         Map<String, LoadedSnap> snapCache = new HashMap<>();
 
-        try (Arena arena = Arena.ofConfined()) {
+        try (OffHeapArena arena = OffHeapArena.ofConfined()) {
             for (String line : lines) {
                 if (line.isBlank()) continue;
                 String[] parts = line.split("\t", -1);
