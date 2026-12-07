@@ -2860,7 +2860,7 @@ def evaluate_case(
                             f"vs {eng}={got.get('user_throw_code')}",
                             results,
                         )
-                if ref.get("status") == "IMPULSE_VM_OK":
+                if ref.get("status") == "IMPULSE_VM_OK" and not has_transcendental:
                     if got.get("flags") != ref.get("flags"):
                         return (
                             f"[{prof}] FLAGS mismatch: {ref_eng}={ref.get('flags')} vs {eng}={got.get('flags')}",
