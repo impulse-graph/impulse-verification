@@ -31,6 +31,11 @@ def _lib_filename():
 
 
 def _find_cpp_lib(build_name: str) -> Path:
+    specific_env = os.environ.get(f"IMPULSE_CPP_{build_name.upper()}_DIR")
+    if specific_env:
+        cand = Path(specific_env) / _lib_filename()
+        if cand.exists():
+            return cand
     env_dir = os.environ.get("IMPULSE_CPP_DIR")
     if env_dir:
         cand = Path(env_dir) / _lib_filename()
@@ -201,7 +206,19 @@ def run_cpp_impscm(lib_path: Path, fixture_path: Path, opt_level: int, snap_kind
     for i in range(n_out):
         ov = OutputView()
         assert lib.impulse_vm_get_output(ws, i, ctypes.byref(ov)) == 1
-        outputs.append([int(ov.i64_data[k]) for k in range(ov.length)])
+        row = []
+        for k in range(ov.length):
+            valid = True
+            if ov.valid_bits:
+                valid = bool((ov.valid_bits[k >> 6] >> (k & 63)) & 1)
+            if not valid:
+                row.append(None)
+            elif ov.elem_tag == 4:  # TAG_F64
+                val = float(ov.f64_data[k])
+                row.append(None if val != val else val)
+            else:
+                row.append(int(ov.i64_data[k]))
+        outputs.append(row)
 
     lib.impulse_snapshot_close(snap)
     return {"status": "ok", "vm_status": int(vm_st), "impb_hex": impb_bytes.hex(), "outputs": outputs}
@@ -248,6 +265,12 @@ def run_impscm_suite() -> int:
         ("04_negative_domain_mismatch.impscm", "rebac", [], None, "DOMAIN_MISMATCH"),
         ("05_negative_mixed_int_float.impscm", "rebac", [], None, "TYPE_MISMATCH"),
         ("06_negative_non_endo_transitive.impscm", "rebac", [], None, "DOMAIN_MISMATCH"),
+        ("07_spmv_dag_fwd_min_plus.impscm", "chain", [0], [[None, 1.0, 2.0, 3.0, 4.0]], None),
+        ("08_spmv_dag_rev_min_plus.impscm", "chain", [3], [[5.0, 4.0, 3.0, 2.0, 1.0]], None),
+        ("09_spmv_dag_fwd_max_plus.impscm", "chain", [0], [[0.0, 1.0, 2.0, 3.0, 4.0]], None),
+        ("10_negative_spmv_dag_non_endo.impscm", "rebac", [], None, "DOMAIN_MISMATCH"),
+        ("11_negative_spmv_dag_unsupported_rev_max.impscm", "chain", [], None, "PARSE_ERROR"),
+        ("12_negative_spmv_dag_accum_forbidden.impscm", "chain", [], None, "PARSE_ERROR"),
     ]
 
     print("=======================================================================")
